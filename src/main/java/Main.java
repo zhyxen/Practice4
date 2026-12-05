@@ -2,22 +2,37 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Головний клас-драйвер для ПР№11 із використанням класу-контейнера Company (агрегація).
+ * Головний клас драйвера консольного застосунку (Практична робота №12: JDBC).
  */
 public class Main {
     private static final String FILE_NAME = "input.txt";
-    private static final Scanner scanner = new Scanner(System.in, "UTF-8");
     private static Company company;
+    private static DatabaseManager dbManager;
+    private static Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
+        if (args.length < 1) {
+            System.out.println("Помилка: Передайте шлях до конфігураційного файлу БД у параметрах запуску!");
+            System.out.println("Приклад: java -cp \"out;lib/sqlite-jdbc.jar\" Main db.properties");
+            return;
+        }
+
+        try {
+            dbManager = new DatabaseManager(args[0]);
+            dbManager.initSchema("schema.sql");
+        } catch (Exception e) {
+            System.out.println("Помилка ініціалізації підключення до БД: " + e.getMessage());
+            return;
+        }
+
         System.out.println("===== ЗАВАНТАЖЕННЯ ДАНИХ КОМПАНІЇ З ФАЙЛУ =====");
         company = FileManager.loadCompanyFromFile(FILE_NAME);
 
         boolean running = true;
         while (running) {
-            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ПРАКТИЧНА №11: " + company.getName() + ") =====");
+            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ПРАКТИЧНА №12: " + company.getName() + ") =====");
             System.out.println("1. Пошук об’єкта в компанії");
-            System.out.println("2. Додати працівника (з урахуванням кількості)");
+            System.out.println("2. Додати працівника (з урахуванням кількості та збереженням у БД)");
             System.out.println("3. Вивести інформацію про компанію та всіх працівників");
             System.out.println("4. Завершити роботу програми");
             System.out.print("Оберіть опцію (1-4): ");
@@ -45,8 +60,6 @@ public class Main {
         }
     }
 
-    // ================= ПІДМЕНЮ ПОШУКУ ЧЕРЕЗ КЛАС COMPANY =================
-
     private static void searchMenu() {
         boolean inSearch = true;
         while (inSearch) {
@@ -60,26 +73,26 @@ public class Main {
             String choice = scanner.nextLine().trim();
             switch (choice) {
                 case "1":
-                    String nameQuery = readString("Введіть ПІБ або частину імені для пошуку: ");
-                    List<Employee> byName = company.searchByName(nameQuery);
-                    printSearchResults(byName);
+                    System.out.print("Введіть ПІБ або частину імені для пошуку: ");
+                    String query = scanner.nextLine().trim();
+                    printSearchResults(company.searchByName(query));
                     break;
                 case "2":
-                    Department targetDept = chooseDepartment();
-                    List<Employee> byDept = company.searchByDepartment(targetDept);
-                    printSearchResults(byDept);
+                    Department dept = chooseDepartment();
+                    if (dept != null) {
+                        printSearchResults(company.searchByDepartment(dept));
+                    }
                     break;
                 case "3":
                     double minSalary = readDouble("Введіть мінімальну заробітну плату (грн): ");
-                    List<Employee> bySalary = company.searchByMinSalary(minSalary);
-                    printSearchResults(bySalary);
+                    printSearchResults(company.searchByMinSalary(minSalary));
                     break;
                 case "0":
                     inSearch = false;
                     System.out.println("Повернення до головного меню...");
                     break;
                 default:
-                    System.out.println("Помилка: Некоректний вибір критерію пошуку.");
+                    System.out.println("Помилка: Оберіть пункт 0-3.");
             }
         }
     }
@@ -87,142 +100,77 @@ public class Main {
     private static void printSearchResults(List<Employee> results) {
         System.out.println("\n--- РЕЗУЛЬТАТИ ПОШУКУ ---");
         if (results.isEmpty()) {
-            System.out.println("Жоден об’єкт не відповідає умовам пошуку.");
-        } else {
-            for (int i = 0; i < results.size(); i++) {
-                System.out.println((i + 1) + ". " + results.get(i));
-            }
+            System.out.println("За вказаним критерієм працівників не знайдено.");
+            return;
+        }
+        for (int i = 0; i < results.size(); i++) {
+            System.out.println((i + 1) + ". " + results.get(i).toString());
         }
     }
 
-    // ================= ДОДАВАННЯ ПРАЦІВНИКІВ ЧЕРЕЗ addNewEmployee =================
-
     private static void createNewObjectMenu() {
-        System.out.println("\n--- ОБРАННЯ ТИПУ НОВОГО ПРАЦІВНИКА ---");
+        System.out.println("\n--- ДОДАВАННЯ ПРАЦІВНИКА ---");
         System.out.println("1. Базовий працівник (Employee)");
         System.out.println("2. Контрактний працівник (ContractEmployee)");
         System.out.println("3. Штатний працівник (FullTimeEmployee)");
         System.out.println("4. Стажер (InternEmployee)");
         System.out.println("5. Керівник (ExecutiveEmployee)");
         System.out.println("0. Повернутися до головного меню");
-        System.out.print("Оберіть тип об'єкта (0-5): ");
+        System.out.print("Оберіть тип об’єкта (0-5): ");
 
         String typeChoice = scanner.nextLine().trim();
+        if ("0".equals(typeChoice)) {
+            return;
+        }
+
+        if (!typeChoice.equals("1") && !typeChoice.equals("2") && !typeChoice.equals("3")
+                && !typeChoice.equals("4") && !typeChoice.equals("5")) {
+            System.out.println("Помилка: Невірний тип об’єкта.");
+            return;
+        }
+
+        System.out.print("Введіть ПІБ: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Введіть посаду: ");
+        String position = scanner.nextLine().trim();
+        double salary = readDouble("Введіть заробітну плату (грн): ");
+        int experience = readInt("Введіть стаж роботи (років): ");
+        Department dept = chooseDepartment();
+        if (dept == null) {
+            return;
+        }
+
+        Employee newEmp = null;
         switch (typeChoice) {
             case "1":
-                createBaseEmployee();
+                newEmp = new Employee(name, position, salary, experience, dept);
                 break;
             case "2":
-                createContractEmployee();
+                int months = readInt("Введіть тривалість контракту (місяців): ");
+                newEmp = new ContractEmployee(name, position, salary, experience, dept, months);
                 break;
             case "3":
-                createFullTimeEmployee();
+                double bonus = readDouble("Введіть розмір річної премії (грн): ");
+                newEmp = new FullTimeEmployee(name, position, salary, experience, dept, bonus);
                 break;
             case "4":
-                createInternEmployee();
+                System.out.print("Введіть ПІБ ментора: ");
+                String mentor = scanner.nextLine().trim();
+                newEmp = new InternEmployee(name, position, salary, experience, dept, mentor);
                 break;
             case "5":
-                createExecutiveEmployee();
+                int stocks = readInt("Введіть кількість акцій/опціонів: ");
+                newEmp = new ExecutiveEmployee(name, position, salary, experience, dept, stocks);
                 break;
-            case "0":
-                System.out.println("Повернення до головного меню...");
-                break;
-            default:
-                System.out.println("Помилка: Некоректний вибір типу об'єкта.");
         }
-    }
 
-    private static void createBaseEmployee() {
-        System.out.println("\n--- Додавання базового працівника ---");
-        String name = readString("Введіть ПІБ: ");
-        String position = readString("Введіть посаду: ");
-        double salary = readDouble("Введіть заробітну плату (грн): ");
-        int experience = readInt("Введіть стаж роботи (років): ");
-        Department dept = chooseDepartment();
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
-
-        try {
-            Employee emp = new Employee(name, position, salary, experience, dept);
-            company.addNewEmployee(emp, quantity);
+        int quantity = readInt("Введіть кількість (штатних одиниць): ");
+        if (newEmp != null && quantity > 0) {
+            company.addNewEmployee(newEmp, quantity);
             System.out.println("Дані успішно додано/оновлено у компанії!");
-        } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
-        }
-    }
-
-    private static void createContractEmployee() {
-        System.out.println("\n--- Додавання контрактного працівника ---");
-        String name = readString("Введіть ПІБ: ");
-        String position = readString("Введіть посаду: ");
-        double salary = readDouble("Введіть заробітну плату (грн): ");
-        int experience = readInt("Введіть стаж роботи (років): ");
-        Department dept = chooseDepartment();
-        int contractMonths = readInt("Введіть тривалість контракту (місяців): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
-
-        try {
-            ContractEmployee emp = new ContractEmployee(name, position, salary, experience, dept, contractMonths);
-            company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
-        } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
-        }
-    }
-
-    private static void createFullTimeEmployee() {
-        System.out.println("\n--- Додавання штатного працівника ---");
-        String name = readString("Введіть ПІБ: ");
-        String position = readString("Введіть посаду: ");
-        double salary = readDouble("Введіть заробітну плату (грн): ");
-        int experience = readInt("Введіть стаж роботи (років): ");
-        Department dept = chooseDepartment();
-        double bonus = readDouble("Введіть розмір річної премії (грн): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
-
-        try {
-            FullTimeEmployee emp = new FullTimeEmployee(name, position, salary, experience, dept, bonus);
-            company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
-        } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
-        }
-    }
-
-    private static void createInternEmployee() {
-        System.out.println("\n--- Додавання стажера ---");
-        String name = readString("Введіть ПІБ стажера: ");
-        String position = readString("Введіть посаду: ");
-        double salary = readDouble("Введіть стипендію/зарплату (грн): ");
-        int experience = readInt("Введіть стаж роботи (років): ");
-        Department dept = chooseDepartment();
-        String mentor = readString("Введіть ПІБ ментора (наставника): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
-
-        try {
-            InternEmployee emp = new InternEmployee(name, position, salary, experience, dept, mentor);
-            company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
-        } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
-        }
-    }
-
-    private static void createExecutiveEmployee() {
-        System.out.println("\n--- Додавання керівника ---");
-        String name = readString("Введіть ПІБ керівника: ");
-        String position = readString("Введіть посаду: ");
-        double salary = readDouble("Введіть заробітну плату (грн): ");
-        int experience = readInt("Введіть стаж роботи (років): ");
-        Department dept = chooseDepartment();
-        int stockOptions = readInt("Введіть кількість опціонів/акцій (шт.): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
-
-        try {
-            ExecutiveEmployee emp = new ExecutiveEmployee(name, position, salary, experience, dept, stockOptions);
-            company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
-        } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
+            if (dbManager != null) {
+                dbManager.insertEmployee(newEmp);
+            }
         }
     }
 
@@ -230,48 +178,53 @@ public class Main {
         System.out.println("\n================ ІНФОРМАЦІЯ ПРО КОМПАНІЮ ================");
         System.out.println("Назва компанії: " + company.getName());
         System.out.println("Місто / Розташування: " + company.getLocation());
+
         List<Employee> employees = company.getEmployees();
         List<Integer> quantities = company.getQuantities();
 
         if (employees.isEmpty()) {
-            System.out.println("У компанії ще немає працівників.");
-        } else {
-            for (int i = 0; i < employees.size(); i++) {
-                System.out.println((i + 1) + ". " + employees.get(i) + " | Кількість: " + quantities.get(i) + " шт.");
-            }
+            System.out.println("Список працівників порожній.");
+            return;
+        }
+
+        for (int i = 0; i < employees.size(); i++) {
+            System.out.println((i + 1) + ". " + employees.get(i).toString()
+                    + " | Кількість: " + quantities.get(i) + " шт.");
         }
     }
 
     private static Department chooseDepartment() {
         System.out.println("Оберіть відділ:");
-        Department[] departments = Department.values();
-        for (int i = 0; i < departments.length; i++) {
-            System.out.println((i + 1) + ". " + departments[i].getDisplayName());
-        }
-        while (true) {
-            int choice = readInt("Пункт відділу (1-" + departments.length + "): ");
-            if (choice >= 1 && choice <= departments.length) {
-                return departments[choice - 1];
-            }
-            System.out.println("Помилка: Некоректний вибір відділу.");
-        }
-    }
+        System.out.println("1. IT-відділ");
+        System.out.println("2. Відділ кадрів");
+        System.out.println("3. Фінансовий відділ");
+        System.out.println("4. Відділ маркетингу");
+        System.out.println("5. Відділ логістики");
+        System.out.print("Пункт відділу (1-5): ");
 
-    private static String readString(String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            String input = scanner.nextLine().trim();
-            if (!input.isEmpty()) return input;
-            System.out.println("Помилка: Введення не може бути порожнім.");
+        String choice = scanner.nextLine().trim();
+        switch (choice) {
+            case "1":
+                return Department.IT;
+            case "2":
+                return Department.HR;
+            case "3":
+                return Department.FINANCE;
+            case "4":
+                return Department.MARKETING;
+            case "5":
+                return Department.LOGISTICS;
+            default:
+                System.out.println("Помилка: Невірний пункт відділу.");
+                return null;
         }
     }
 
     private static double readDouble(String prompt) {
         while (true) {
             System.out.print(prompt);
-            String input = scanner.nextLine().trim().replace(',', '.');
             try {
-                return Double.parseDouble(input);
+                return Double.parseDouble(scanner.nextLine().trim().replace(",", "."));
             } catch (NumberFormatException e) {
                 System.out.println("Помилка: Введіть коректне число.");
             }
@@ -281,20 +234,11 @@ public class Main {
     private static int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
-            String input = scanner.nextLine().trim();
             try {
-                return Integer.parseInt(input);
+                return Integer.parseInt(scanner.nextLine().trim());
             } catch (NumberFormatException e) {
                 System.out.println("Помилка: Введіть ціле число.");
             }
-        }
-    }
-
-    private static int readPositiveInt(String prompt) {
-        while (true) {
-            int val = readInt(prompt);
-            if (val > 0) return val;
-            System.out.println("Помилка: Кількість має бути більшою за 0.");
         }
     }
 }

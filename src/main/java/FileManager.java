@@ -104,7 +104,7 @@ public class FileManager {
 
         switch (type) {
             case "EMPLOYEE":
-                return new Employee(name, position, salary, experience, department);
+                throw new IllegalArgumentException("Клас Employee є абстрактним; використовуйте конкретний підклас.");
             case "CONTRACT":
                 if (parts.length < 8) throw new IllegalArgumentException("Відсутня тривалість контракту");
                 int months = Integer.parseInt(parts[6].trim());
@@ -152,9 +152,6 @@ public class FileManager {
             ExecutiveEmployee e = (ExecutiveEmployee) emp;
             return String.format(Locale.US, "EXECUTIVE;%s;%s;%.2f;%d;%s;%d;%d",
                     e.getName(), e.getPosition(), e.getSalary(), e.getExperienceYears(), e.getDepartment().name(), e.getStockOptionsCount(), quantity);
-        } else if (emp != null) {
-            return String.format(Locale.US, "EMPLOYEE;%s;%s;%.2f;%d;%s;%d",
-                    emp.getName(), emp.getPosition(), emp.getSalary(), emp.getExperienceYears(), emp.getDepartment().name(), quantity);
         }
         return null;
     }

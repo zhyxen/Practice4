@@ -2,7 +2,7 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Головний клас-драйвер для ПР№11 із використанням класу-контейнера Company (агрегація).
+ * Головний клас-драйвер для ПР№13 (абстрактний клас Employee та інтерфейс Comparable).
  */
 public class Main {
     private static final String FILE_NAME = "input.txt";
@@ -15,12 +15,13 @@ public class Main {
 
         boolean running = true;
         while (running) {
-            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ПРАКТИЧНА №11: " + company.getName() + ") =====");
+            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ПРАКТИЧНА №13: " + company.getName() + ") =====");
             System.out.println("1. Пошук об’єкта в компанії");
             System.out.println("2. Додати працівника (з урахуванням кількості)");
             System.out.println("3. Вивести інформацію про компанію та всіх працівників");
-            System.out.println("4. Завершити роботу програми");
-            System.out.print("Оберіть опцію (1-4): ");
+            System.out.println("4. Вивести відсортовану інформацію про всіх працівників");
+            System.out.println("5. Завершити роботу програми");
+            System.out.print("Оберіть опцію (1-5): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -34,13 +35,16 @@ public class Main {
                     displayCompanyInfo();
                     break;
                 case "4":
+                    displaySortedEmployees();
+                    break;
+                case "5":
                     running = false;
                     System.out.println("\n===== ЗБЕРЕЖЕННЯ ДАНИХ КОМПАНІЇ У ФАЙЛ =====");
                     FileManager.saveCompanyToFile(company, FILE_NAME);
                     System.out.println("Роботу програми завершено.");
                     break;
                 default:
-                    System.out.println("Помилка: Оберіть коректний пункт меню (1-4).");
+                    System.out.println("Помилка: Оберіть коректний пункт меню (1-5).");
             }
         }
     }
@@ -98,30 +102,26 @@ public class Main {
     // ================= ДОДАВАННЯ ПРАЦІВНИКІВ ЧЕРЕЗ addNewEmployee =================
 
     private static void createNewObjectMenu() {
-        System.out.println("\n--- ОБРАННЯ ТИПУ НОВОГО ПРАЦІВНИКА ---");
-        System.out.println("1. Базовий працівник (Employee)");
-        System.out.println("2. Контрактний працівник (ContractEmployee)");
-        System.out.println("3. Штатний працівник (FullTimeEmployee)");
-        System.out.println("4. Стажер (InternEmployee)");
-        System.out.println("5. Керівник (ExecutiveEmployee)");
+        System.out.println("\n--- ОБРАННЯ ТИПУ НОВОГО ПРАЦІВНИКА (підкласи Employee) ---");
+        System.out.println("1. Контрактний працівник (ContractEmployee)");
+        System.out.println("2. Штатний працівник (FullTimeEmployee)");
+        System.out.println("3. Стажер (InternEmployee)");
+        System.out.println("4. Керівник (ExecutiveEmployee)");
         System.out.println("0. Повернутися до головного меню");
-        System.out.print("Оберіть тип об'єкта (0-5): ");
+        System.out.print("Оберіть тип об'єкта (0-4): ");
 
         String typeChoice = scanner.nextLine().trim();
         switch (typeChoice) {
             case "1":
-                createBaseEmployee();
-                break;
-            case "2":
                 createContractEmployee();
                 break;
-            case "3":
+            case "2":
                 createFullTimeEmployee();
                 break;
-            case "4":
+            case "3":
                 createInternEmployee();
                 break;
-            case "5":
+            case "4":
                 createExecutiveEmployee();
                 break;
             case "0":
@@ -129,24 +129,6 @@ public class Main {
                 break;
             default:
                 System.out.println("Помилка: Некоректний вибір типу об'єкта.");
-        }
-    }
-
-    private static void createBaseEmployee() {
-        System.out.println("\n--- Додавання базового працівника ---");
-        String name = readString("Введіть ПІБ: ");
-        String position = readString("Введіть посаду: ");
-        double salary = readDouble("Введіть заробітну плату (грн): ");
-        int experience = readInt("Введіть стаж роботи (років): ");
-        Department dept = chooseDepartment();
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
-
-        try {
-            Employee emp = new Employee(name, position, salary, experience, dept);
-            company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
-        } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
         }
     }
 
@@ -238,6 +220,21 @@ public class Main {
         } else {
             for (int i = 0; i < employees.size(); i++) {
                 System.out.println((i + 1) + ". " + employees.get(i) + " | Кількість: " + quantities.get(i) + " шт.");
+            }
+        }
+    }
+
+    private static void displaySortedEmployees() {
+        System.out.println("\n======== ВІДСОРТОВАНИЙ СПИСОК ПРАЦІВНИКІВ (за ПІБ, Comparable) ========");
+        List<Employee> sorted = company.getSortedEmployees();
+
+        if (sorted.isEmpty()) {
+            System.out.println("Список працівників порожній. Немає об’єктів для сортування.");
+        } else {
+            for (int i = 0; i < sorted.size(); i++) {
+                Employee emp = sorted.get(i);
+                int qty = company.getQuantityForEmployee(emp);
+                System.out.println((i + 1) + ". " + emp + " | Кількість: " + qty + " шт.");
             }
         }
     }

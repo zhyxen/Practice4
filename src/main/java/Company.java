@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -42,9 +43,27 @@ public class Company {
     }
 
     /**
-     * Додає працівника з урахуванням кількості.
-     * Якщо такий об'єкт вже існує в колекції, збільшує його кількість.
+     * Повертає новий відсортований список усіх працівників компанії
+     * з використанням інтерфейсу Comparable та Collections.sort(...).
      */
+    public List<Employee> getSortedEmployees() {
+        List<Employee> sortedList = new ArrayList<>(employees);
+        Collections.sort(sortedList);
+        return sortedList;
+    }
+
+    /**
+     * Повертає кількість штатних одиниць для конкретного об'єкта працівника.
+     */
+    public int getQuantityForEmployee(Employee target) {
+        for (int i = 0; i < employees.size(); i++) {
+            if (employees.get(i) == target || employees.get(i).equals(target)) {
+                return quantities.get(i).intValue();
+            }
+        }
+        return 1;
+    }
+
     public void addNewEmployee(Employee emp, int quantity) {
         if (emp == null || quantity <= 0) {
             return;
@@ -68,8 +87,6 @@ public class Company {
                 && Double.compare(a.getSalary(), b.getSalary()) == 0
                 && a.getDepartment() == b.getDepartment();
     }
-
-    // ================= МЕТОДИ ПОШУКУ (ПЕРЕНЕСЕНІ З ПР №10) =================
 
     public List<Employee> searchByName(String query) {
         List<Employee> results = new ArrayList<>();

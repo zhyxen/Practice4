@@ -1,26 +1,16 @@
 import java.util.Objects;
 
 /**
- * Базовий клас, що описує працівника підприємства.
- * Слугує основою для ієрархії класів (поліморфізм).
+ * Абстрактний базовий клас, що описує працівника підприємства.
+ * Реалізує інтерфейс Comparable для однозначного сортування об'єктів.
  */
-public class Employee {
+public abstract class Employee implements Comparable<Employee> {
     private String name;
     private String position;
     private double salary;
     private int experienceYears;
     private Department department;
 
-    /**
-     * Конструктор базового класу Employee.
-     *
-     * @param name            ПІБ працівника
-     * @param position        Посада працівника
-     * @param salary          Заробітна плата (грн)
-     * @param experienceYears Стаж роботи (років)
-     * @param department      Відділ (enum)
-     * @throws InvalidEmployeeDataException якщо вхідні дані некоректні
-     */
     public Employee(String name, String position, double salary, int experienceYears, Department department) {
         setName(name);
         setPosition(position);
@@ -29,12 +19,6 @@ public class Employee {
         setDepartment(department);
     }
 
-    /**
-     * Конструктор копіювання.
-     *
-     * @param other Об'єкт Employee для копіювання
-     * @throws InvalidEmployeeDataException якщо об'єкт для копіювання null
-     */
     public Employee(Employee other) {
         if (other == null) {
             throw new InvalidEmployeeDataException("Об'єкт для копіювання не може бути null.");
@@ -99,6 +83,47 @@ public class Employee {
             throw new InvalidEmployeeDataException("Відділ не може бути null.");
         }
         this.department = department;
+    }
+
+    /**
+     * Однозначне та стабільне порівняння працівників:
+     * 1) за ПІБ (без урахування регістру, далі з урахуванням);
+     * 2) за посадою;
+     * 3) за відділом;
+     * 4) за заробітною платою;
+     * 5) за стажем роботи;
+     * 6) за назвою конкретного підкласу.
+     */
+    @Override
+    public int compareTo(Employee other) {
+        if (other == null) {
+            return 1;
+        }
+        int nameCmp = this.name.compareToIgnoreCase(other.name);
+        if (nameCmp != 0) {
+            return nameCmp;
+        }
+        int exactNameCmp = this.name.compareTo(other.name);
+        if (exactNameCmp != 0) {
+            return exactNameCmp;
+        }
+        int posCmp = this.position.compareToIgnoreCase(other.position);
+        if (posCmp != 0) {
+            return posCmp;
+        }
+        int deptCmp = this.department.name().compareTo(other.department.name());
+        if (deptCmp != 0) {
+            return deptCmp;
+        }
+        int salaryCmp = Double.compare(this.salary, other.salary);
+        if (salaryCmp != 0) {
+            return salaryCmp;
+        }
+        int expCmp = Integer.compare(this.experienceYears, other.experienceYears);
+        if (expCmp != 0) {
+            return expCmp;
+        }
+        return this.getClass().getName().compareTo(other.getClass().getName());
     }
 
     @Override

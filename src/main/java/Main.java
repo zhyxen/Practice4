@@ -1,8 +1,9 @@
+import java.util.Comparator;
 import java.util.List;
 import java.util.Scanner;
 
 /**
- * Головний клас-драйвер для ПР№13 (абстрактний клас Employee та інтерфейс Comparable).
+ * Головний клас-драйвер для ПР№14 (анонімні внутрішні класи та інтерфейс Comparator).
  */
 public class Main {
     private static final String FILE_NAME = "input.txt";
@@ -15,7 +16,7 @@ public class Main {
 
         boolean running = true;
         while (running) {
-            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ПРАКТИЧНА №13: " + company.getName() + ") =====");
+            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ПРАКТИЧНА №14: " + company.getName() + ") =====");
             System.out.println("1. Пошук об’єкта в компанії");
             System.out.println("2. Додати працівника (з урахуванням кількості)");
             System.out.println("3. Вивести інформацію про компанію та всіх працівників");
@@ -35,7 +36,7 @@ public class Main {
                     displayCompanyInfo();
                     break;
                 case "4":
-                    displaySortedEmployees();
+                    sortMenu();
                     break;
                 case "5":
                     running = false;
@@ -45,6 +46,104 @@ public class Main {
                     break;
                 default:
                     System.out.println("Помилка: Оберіть коректний пункт меню (1-5).");
+            }
+        }
+    }
+
+    // ================= ПІДМЕНЮ СОРТУВАННЯ ЧЕРЕЗ АНОНІМНІ Comparator =================
+
+    private static void sortMenu() {
+        boolean inSort = true;
+        while (inSort) {
+            System.out.println("\n--- ОБЕРІТЬ КРИТЕРІЙ СОРТУВАННЯ ---");
+            System.out.println("1. Сортувати за ПІБ (за алфавітом, А-Я)");
+            System.out.println("2. Сортувати за заробітною платою (за спаданням)");
+            System.out.println("3. Сортувати за стажем роботи (за спаданням)");
+            System.out.println("4. Сортувати за відділом (за алфавітом)");
+            System.out.println("0. Повернутися в головне меню");
+            System.out.print("Оберіть критерій сортування (0-4): ");
+
+            String choice = scanner.nextLine().trim();
+            switch (choice) {
+                case "1":
+                    Comparator<Employee> byNameComparator = new Comparator<Employee>() {
+                        @Override
+                        public int compare(Employee o1, Employee o2) {
+                            int res = o1.getName().compareToIgnoreCase(o2.getName());
+                            if (res != 0) {
+                                return res;
+                            }
+                            return o1.compareTo(o2);
+                        }
+                    };
+                    printSortedEmployees(byNameComparator, "за ПІБ (А-Я)");
+                    break;
+
+                case "2":
+                    Comparator<Employee> bySalaryDescComparator = new Comparator<Employee>() {
+                        @Override
+                        public int compare(Employee o1, Employee o2) {
+                            int res = Double.compare(o2.getSalary(), o1.getSalary());
+                            if (res != 0) {
+                                return res;
+                            }
+                            return o1.compareTo(o2);
+                        }
+                    };
+                    printSortedEmployees(bySalaryDescComparator, "за заробітною платою (за спаданням)");
+                    break;
+
+                case "3":
+                    Comparator<Employee> byExperienceDescComparator = new Comparator<Employee>() {
+                        @Override
+                        public int compare(Employee o1, Employee o2) {
+                            int res = Integer.compare(o2.getExperienceYears(), o1.getExperienceYears());
+                            if (res != 0) {
+                                return res;
+                            }
+                            return o1.compareTo(o2);
+                        }
+                    };
+                    printSortedEmployees(byExperienceDescComparator, "за стажем роботи (за спаданням)");
+                    break;
+
+                case "4":
+                    Comparator<Employee> byDepartmentComparator = new Comparator<Employee>() {
+                        @Override
+                        public int compare(Employee o1, Employee o2) {
+                            int res = o1.getDepartment().getDisplayName()
+                                    .compareToIgnoreCase(o2.getDepartment().getDisplayName());
+                            if (res != 0) {
+                                return res;
+                            }
+                            return o1.compareTo(o2);
+                        }
+                    };
+                    printSortedEmployees(byDepartmentComparator, "за відділом (А-Я)");
+                    break;
+
+                case "0":
+                    inSort = false;
+                    System.out.println("Повернення до головного меню...");
+                    break;
+
+                default:
+                    System.out.println("Помилка: Оберіть коректний критерій сортування (0-4).");
+            }
+        }
+    }
+
+    private static void printSortedEmployees(Comparator<Employee> comparator, String criteriaTitle) {
+        System.out.println("\n======== ВІДСОРТОВАНИЙ СПИСОК ПРАЦІВНИКІВ (" + criteriaTitle + ") ========");
+        List<Employee> sorted = company.getSortedEmployees(comparator);
+
+        if (sorted.isEmpty()) {
+            System.out.println("Список працівників порожній. Немає об’єктів для сортування.");
+        } else {
+            for (int i = 0; i < sorted.size(); i++) {
+                Employee emp = sorted.get(i);
+                int qty = company.getQuantityForEmployee(emp);
+                System.out.println((i + 1) + ". " + emp + " | Кількість: " + qty + " шт.");
             }
         }
     }
@@ -220,21 +319,6 @@ public class Main {
         } else {
             for (int i = 0; i < employees.size(); i++) {
                 System.out.println((i + 1) + ". " + employees.get(i) + " | Кількість: " + quantities.get(i) + " шт.");
-            }
-        }
-    }
-
-    private static void displaySortedEmployees() {
-        System.out.println("\n======== ВІДСОРТОВАНИЙ СПИСОК ПРАЦІВНИКІВ (за ПІБ, Comparable) ========");
-        List<Employee> sorted = company.getSortedEmployees();
-
-        if (sorted.isEmpty()) {
-            System.out.println("Список працівників порожній. Немає об’єктів для сортування.");
-        } else {
-            for (int i = 0; i < sorted.size(); i++) {
-                Employee emp = sorted.get(i);
-                int qty = company.getQuantityForEmployee(emp);
-                System.out.println((i + 1) + ". " + emp + " | Кількість: " + qty + " шт.");
             }
         }
     }

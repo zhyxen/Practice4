@@ -1,5 +1,6 @@
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -44,11 +45,25 @@ public class Company {
 
     /**
      * Повертає новий відсортований список усіх працівників компанії
-     * з використанням інтерфейсу Comparable та Collections.sort(...).
+     * за природним порядком (Comparable).
      */
     public List<Employee> getSortedEmployees() {
         List<Employee> sortedList = new ArrayList<>(employees);
         Collections.sort(sortedList);
+        return sortedList;
+    }
+
+    /**
+     * Повертає новий відсортований список усіх працівників компанії
+     * за переданим об'єктом Comparator.
+     */
+    public List<Employee> getSortedEmployees(Comparator<Employee> comparator) {
+        List<Employee> sortedList = new ArrayList<>(employees);
+        if (comparator != null) {
+            Collections.sort(sortedList, comparator);
+        } else {
+            Collections.sort(sortedList);
+        }
         return sortedList;
     }
 

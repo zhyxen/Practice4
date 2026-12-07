@@ -6,6 +6,7 @@ import java.util.UUID;
 
 /**
  * Клас-контейнер Company (агрегація), що зберігає колекцію працівників та їх кількість.
+ * Містить методи пошуку, сортування, додавання, модифікації (update) та видалення (delete).
  */
 public class Company {
     private String name;
@@ -45,10 +46,49 @@ public class Company {
     }
 
     /**
-     * Пошук працівника за об'єктом UUID.
+     * Модифікує існуючий об'єкт працівника у колекції компанії на оновлений об'єкт.
      *
-     * @param targetUuid унікальний ідентифікатор
-     * @return знайдений об'єкт Employee або null, якщо не знайдено
+     * @param existingObject існуючий об'єкт у колекції
+     * @param newObject      новий об'єкт з оновленими даними
+     * @return true, якщо об'єкт знайдено і оновлено; false — якщо не знайдено або параметри некоректні
+     */
+    public boolean update(Employee existingObject, Employee newObject) {
+        if (existingObject == null || newObject == null) {
+            return false;
+        }
+        for (int i = 0; i < employees.size(); i++) {
+            Employee current = employees.get(i);
+            if (current == existingObject || current.equals(existingObject)) {
+                employees.set(i, newObject);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Видаляє існуючий об'єкт працівника з колекції компанії разом із відповідною кількістю.
+     *
+     * @param existingObject об'єкт працівника для видалення
+     * @return true, якщо об'єкт знайдено і видалено; false — якщо колекція порожня або об'єкт не знайдено
+     */
+    public boolean delete(Employee existingObject) {
+        if (existingObject == null || employees.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < employees.size(); i++) {
+            Employee current = employees.get(i);
+            if (current == existingObject || current.equals(existingObject)) {
+                employees.remove(i);
+                quantities.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Пошук працівника за об'єктом UUID.
      */
     public Employee findByUuid(UUID targetUuid) {
         if (targetUuid == null) {
@@ -65,10 +105,6 @@ public class Company {
 
     /**
      * Пошук працівника за рядковим представленням UUID.
-     *
-     * @param uuidText рядок із UUID
-     * @return знайдений об'єкт Employee або null
-     * @throws IllegalArgumentException якщо формат UUID некоректний
      */
     public Employee findByUuid(String uuidText) {
         if (uuidText == null || uuidText.trim().isEmpty()) {

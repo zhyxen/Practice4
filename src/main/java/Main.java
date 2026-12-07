@@ -3,7 +3,7 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Головний клас-драйвер для ЛР№16 (UUID, інтерфейс Identifiable та пошук за UUID).
+ * Головний клас-драйвер для ЛР№17 (модифікація update та видалення delete елементів у колекції).
  */
 public class Main {
     private static final String FILE_NAME = "input.txt";
@@ -16,13 +16,15 @@ public class Main {
 
         boolean running = true;
         while (running) {
-            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ЛАБОРАТОРНА №16: " + company.getName() + ") =====");
+            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ЛАБОРАТОРНА №17: " + company.getName() + ") =====");
             System.out.println("1. Пошук об’єкта в компанії (зокрема за UUID)");
             System.out.println("2. Додати працівника (з урахуванням кількості)");
-            System.out.println("3. Вивести інформацію про компанію та всіх працівників");
-            System.out.println("4. Вивести відсортовану інформацію про всіх працівників");
-            System.out.println("5. Завершити роботу програми");
-            System.out.print("Оберіть опцію (1-5): ");
+            System.out.println("3. Модифікувати працівника");
+            System.out.println("4. Видалити працівника");
+            System.out.println("5. Вивести інформацію про компанію та всіх працівників");
+            System.out.println("6. Вивести відсортовану інформацію про всіх працівників");
+            System.out.println("7. Завершити роботу програми");
+            System.out.print("Оберіть опцію (1-7): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -33,20 +35,190 @@ public class Main {
                     createNewObjectMenu();
                     break;
                 case "3":
-                    displayCompanyInfo();
+                    modifyEmployeeMenu();
                     break;
                 case "4":
-                    sortMenu();
+                    deleteEmployeeMenu();
                     break;
                 case "5":
+                    displayCompanyInfo();
+                    break;
+                case "6":
+                    sortMenu();
+                    break;
+                case "7":
                     running = false;
                     System.out.println("\n===== ЗБЕРЕЖЕННЯ ДАНИХ КОМПАНІЇ У ФАЙЛ =====");
                     FileManager.saveCompanyToFile(company, FILE_NAME);
                     System.out.println("Роботу програми завершено.");
                     break;
                 default:
-                    System.out.println("Помилка: Оберіть коректний пункт меню (1-5).");
+                    System.out.println("Помилка: Оберіть коректний пункт меню (1-7).");
             }
+        }
+    }
+
+    // ================= ЗАВДАННЯ 1: МОДИФІКАЦІЯ ПРАЦІВНИКА (update) =================
+
+    private static void modifyEmployeeMenu() {
+        List<Employee> employees = company.getEmployees();
+        if (employees.isEmpty()) {
+            System.out.println("\nСписок працівників порожній. Модифікація неможлива.");
+            return;
+        }
+
+        System.out.println("\n===== МОДИФІКАЦІЯ ПРАЦІВНИКА =====");
+        for (int i = 0; i < employees.size(); i++) {
+            System.out.println((i + 1) + ". " + employees.get(i));
+        }
+        System.out.println("0. Повернутися в головне меню");
+
+        int indexChoice = readInt("Оберіть номер працівника для модифікації (0-" + employees.size() + "): ");
+        if (indexChoice == 0) {
+            System.out.println("Модифікацію скасовано.");
+            return;
+        }
+        if (indexChoice < 1 || indexChoice > employees.size()) {
+            System.out.println("Помилка: Працівника з таким номером не знайдено.");
+            return;
+        }
+
+        Employee existing = employees.get(indexChoice - 1);
+        System.out.println("\nОбрано: " + existing);
+        System.out.println("Оберіть атрибут для зміни:");
+        System.out.println("1. ПІБ");
+        System.out.println("2. Посада");
+        System.out.println("3. Заробітна плата");
+        System.out.println("4. Стаж роботи");
+        System.out.println("5. Відділ");
+        System.out.println("6. Специфічний атрибут підкласу (контракт / премія / ментор / опціони)");
+        System.out.println("0. Скасувати");
+
+        String attrChoice = scanner.nextLine().trim();
+        if ("0".equals(attrChoice)) {
+            System.out.println("Модифікацію скасовано.");
+            return;
+        }
+
+        String name = existing.getName();
+        String position = existing.getPosition();
+        double salary = existing.getSalary();
+        int experience = existing.getExperienceYears();
+        Department dept = existing.getDepartment();
+
+        try {
+            switch (attrChoice) {
+                case "1":
+                    name = readString("Введіть нове ПІБ: ");
+                    break;
+                case "2":
+                    position = readString("Введіть нову посаду: ");
+                    break;
+                case "3":
+                    salary = readDouble("Введіть нову заробітну плату (грн): ");
+                    break;
+                case "4":
+                    experience = readInt("Введіть новий стаж роботи (років): ");
+                    break;
+                case "5":
+                    dept = chooseDepartment();
+                    break;
+                case "6":
+                    break;
+                default:
+                    System.out.println("Помилка: Некоректний вибір атрибута (0-6).");
+                    return;
+            }
+
+            Employee updated = buildUpdatedEmployee(existing, name, position, salary, experience, dept, "6".equals(attrChoice));
+            boolean isUpdated = company.update(existing, updated);
+            if (isUpdated) {
+                System.out.println("Успіх: Дані працівника оновлено! Новий стан: " + updated);
+            } else {
+                System.out.println("Помилка: Не вдалося оновити працівника (об'єкт не знайдено у колекції).");
+            }
+        } catch (InvalidEmployeeDataException e) {
+            System.out.println("Помилка валідації даних: " + e.getMessage());
+        }
+    }
+
+    private static Employee buildUpdatedEmployee(Employee existing,
+                                                 String name,
+                                                 String position,
+                                                 double salary,
+                                                 int experience,
+                                                 Department dept,
+                                                 boolean editSpecific) {
+        if (existing instanceof ContractEmployee) {
+            ContractEmployee ce = (ContractEmployee) existing;
+            int months = editSpecific
+                    ? readInt("Введіть нову тривалість контракту (місяців): ")
+                    : ce.getContractDurationMonths();
+            return new ContractEmployee(name, position, salary, experience, dept, months);
+        }
+        if (existing instanceof FullTimeEmployee) {
+            FullTimeEmployee fte = (FullTimeEmployee) existing;
+            double bonus = editSpecific
+                    ? readDouble("Введіть новий розмір річної премії (грн): ")
+                    : fte.getAnnualBonus();
+            return new FullTimeEmployee(name, position, salary, experience, dept, bonus);
+        }
+        if (existing instanceof InternEmployee) {
+            InternEmployee ie = (InternEmployee) existing;
+            String mentor = editSpecific
+                    ? readString("Введіть нове ПІБ ментора: ")
+                    : ie.getMentorName();
+            return new InternEmployee(name, position, salary, experience, dept, mentor);
+        }
+        if (existing instanceof ExecutiveEmployee) {
+            ExecutiveEmployee ee = (ExecutiveEmployee) existing;
+            int options = editSpecific
+                    ? readInt("Введіть нову кількість опціонів (шт.): ")
+                    : ee.getStockOptions();
+            return new ExecutiveEmployee(name, position, salary, experience, dept, options);
+        }
+        return null;
+    }
+
+    // ================= ЗАВДАННЯ 2: ВИДАЛЕННЯ ПРАЦІВНИКА (delete) =================
+
+    private static void deleteEmployeeMenu() {
+        List<Employee> employees = company.getEmployees();
+        if (employees.isEmpty()) {
+            System.out.println("\nСписок працівників порожній. Немає об'єктів для видалення.");
+            return;
+        }
+
+        System.out.println("\n===== ВИДАЛЕННЯ ПРАЦІВНИКА =====");
+        for (int i = 0; i < employees.size(); i++) {
+            System.out.println((i + 1) + ". " + employees.get(i));
+        }
+        System.out.println("0. Повернутися в головне меню");
+
+        int indexChoice = readInt("Оберіть номер працівника для видалення (0-" + employees.size() + "): ");
+        if (indexChoice == 0) {
+            System.out.println("Видалення скасовано.");
+            return;
+        }
+        if (indexChoice < 1 || indexChoice > employees.size()) {
+            System.out.println("Помилка: Працівника з таким номером не знайдено.");
+            return;
+        }
+
+        Employee target = employees.get(indexChoice - 1);
+        System.out.println("Ви дійсно бажаєте видалити: " + target + "?");
+        String confirm = readString("Підтвердіть видалення (так / ні): ");
+
+        if (!"так".equalsIgnoreCase(confirm) && !"yes".equalsIgnoreCase(confirm) && !"y".equalsIgnoreCase(confirm)) {
+            System.out.println("Видалення скасовано користувачем.");
+            return;
+        }
+
+        boolean isDeleted = company.delete(target);
+        if (isDeleted) {
+            System.out.println("Успіх: Працівника успішно видалено з компанії.");
+        } else {
+            System.out.println("Помилка: Не вдалося видалити працівника (об'єкт не знайдено у колекції).");
         }
     }
 

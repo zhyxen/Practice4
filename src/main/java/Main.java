@@ -153,7 +153,7 @@ public class Main {
             ContractEmployee ce = (ContractEmployee) existing;
             int months = editSpecific
                     ? readInt("Введіть нову тривалість контракту (місяців): ")
-                    : ce.getContractDurationMonths();
+                    : ce.getContractMonths();
             return new ContractEmployee(name, position, salary, experience, dept, months);
         }
         if (existing instanceof FullTimeEmployee) {
@@ -174,7 +174,7 @@ public class Main {
             ExecutiveEmployee ee = (ExecutiveEmployee) existing;
             int options = editSpecific
                     ? readInt("Введіть нову кількість опціонів (шт.): ")
-                    : ee.getStockOptions();
+                    : ee.getStockOptionsCount();
             return new ExecutiveEmployee(name, position, salary, experience, dept, options);
         }
         return null;

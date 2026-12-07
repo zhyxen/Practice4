@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * Клас-контейнер Company (агрегація), що зберігає колекцію працівників та їх кількість.
- * Містить методи пошуку, сортування, додавання, модифікації (update) та видалення (delete).
+ * Викидає власні винятки EmployeeNotFoundException та DuplicateEmployeeException.
  */
 public class Company {
     private String name;
@@ -48,13 +48,15 @@ public class Company {
     /**
      * Модифікує існуючий об'єкт працівника у колекції компанії на оновлений об'єкт.
      *
-     * @param existingObject існуючий об'єкт у колекції
-     * @param newObject      новий об'єкт з оновленими даними
-     * @return true, якщо об'єкт знайдено і оновлено; false — якщо не знайдено або параметри некоректні
+     * @throws EmployeeNotFoundException якщо existingObject дорівнює null або відсутній у колекції
+     * @throws InvalidEmployeeDataException якщо newObject дорівнює null
      */
     public boolean update(Employee existingObject, Employee newObject) {
-        if (existingObject == null || newObject == null) {
-            return false;
+        if (newObject == null) {
+            throw new InvalidEmployeeDataException("Оновлений об'єкт працівника не може бути null.");
+        }
+        if (existingObject == null || employees.isEmpty()) {
+            throw new EmployeeNotFoundException("Неможливо оновити працівника: об'єкт не знайдено у компанії.");
         }
         for (int i = 0; i < employees.size(); i++) {
             Employee current = employees.get(i);
@@ -63,18 +65,17 @@ public class Company {
                 return true;
             }
         }
-        return false;
+        throw new EmployeeNotFoundException("Працівника «" + existingObject.getName() + "» не знайдено у компанії для оновлення.");
     }
 
     /**
      * Видаляє існуючий об'єкт працівника з колекції компанії разом із відповідною кількістю.
      *
-     * @param existingObject об'єкт працівника для видалення
-     * @return true, якщо об'єкт знайдено і видалено; false — якщо колекція порожня або об'єкт не знайдено
+     * @throws EmployeeNotFoundException якщо колекція порожня або об'єкт не знайдено
      */
     public boolean delete(Employee existingObject) {
         if (existingObject == null || employees.isEmpty()) {
-            return false;
+            throw new EmployeeNotFoundException("Неможливо видалити працівника: колекція порожня або об'єкт не вказано.");
         }
         for (int i = 0; i < employees.size(); i++) {
             Employee current = employees.get(i);
@@ -84,7 +85,7 @@ public class Company {
                 return true;
             }
         }
-        return false;
+        throw new EmployeeNotFoundException("Працівника «" + existingObject.getName() + "» не знайдено у компанії для видалення.");
     }
 
     /**
@@ -139,12 +140,24 @@ public class Company {
         return 1;
     }
 
+    /**
+     * Додає нового працівника або збільшує кількість для ідентичного за посадою/ПІБ/зарплатою запису.
+     *
+     * @throws InvalidEmployeeDataException якщо працівник null або кількість <= 0
+     * @throws DuplicateEmployeeException якщо передано інший екземпляр з тим самим UUID
+     */
     public void addNewEmployee(Employee emp, int quantity) {
-        if (emp == null || quantity <= 0) {
-            return;
+        if (emp == null) {
+            throw new InvalidEmployeeDataException("Об'єкт працівника не може бути null.");
+        }
+        if (quantity <= 0) {
+            throw new InvalidEmployeeDataException("Кількість штатних одиниць має бути більшою за 0.");
         }
         for (int i = 0; i < employees.size(); i++) {
             Employee existing = employees.get(i);
+            if (existing.getUuid().equals(emp.getUuid()) && existing != emp) {
+                throw new DuplicateEmployeeException("Працівник із UUID «" + emp.getUuid() + "» вже існує у компанії.");
+            }
             if (isSameEmployee(existing, emp)) {
                 Integer currentQty = quantities.get(i);
                 quantities.set(i, Integer.valueOf(currentQty.intValue() + quantity));

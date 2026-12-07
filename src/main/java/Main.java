@@ -3,7 +3,7 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Головний клас-драйвер для ЛР№17 (модифікація update та видалення delete елементів у колекції).
+ * Головний клас-драйвер для ЛР№18 (власні винятки Custom Exceptions та їх обробка).
  */
 public class Main {
     private static final String FILE_NAME = "input.txt";
@@ -16,7 +16,7 @@ public class Main {
 
         boolean running = true;
         while (running) {
-            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ЛАБОРАТОРНА №17: " + company.getName() + ") =====");
+            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ЛАБОРАТОРНА №18: " + company.getName() + ") =====");
             System.out.println("1. Пошук об’єкта в компанії (зокрема за UUID)");
             System.out.println("2. Додати працівника (з урахуванням кількості)");
             System.out.println("3. Модифікувати працівника");
@@ -131,14 +131,12 @@ public class Main {
             }
 
             Employee updated = buildUpdatedEmployee(existing, name, position, salary, experience, dept, "6".equals(attrChoice));
-            boolean isUpdated = company.update(existing, updated);
-            if (isUpdated) {
-                System.out.println("Успіх: Дані працівника оновлено! Новий стан: " + updated);
-            } else {
-                System.out.println("Помилка: Не вдалося оновити працівника (об'єкт не знайдено у колекції).");
-            }
+            company.update(existing, updated);
+            System.out.println("Успіх: Дані працівника оновлено! Новий стан: " + updated);
         } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка валідації даних: " + e.getMessage());
+            System.out.println("Перехоплено виняток InvalidEmployeeDataException: " + e.getMessage());
+        } catch (EmployeeNotFoundException e) {
+            System.out.println("Перехоплено виняток EmployeeNotFoundException: " + e.getMessage());
         }
     }
 
@@ -193,11 +191,22 @@ public class Main {
         for (int i = 0; i < employees.size(); i++) {
             System.out.println((i + 1) + ". " + employees.get(i));
         }
+        System.out.println((employees.size() + 1) + ". Тест винятку: спроба видалити неіснуючого працівника");
         System.out.println("0. Повернутися в головне меню");
 
-        int indexChoice = readInt("Оберіть номер працівника для видалення (0-" + employees.size() + "): ");
+        int maxOption = employees.size() + 1;
+        int indexChoice = readInt("Оберіть пункт (0-" + maxOption + "): ");
         if (indexChoice == 0) {
             System.out.println("Видалення скасовано.");
+            return;
+        }
+        if (indexChoice == maxOption) {
+            try {
+                Employee ghost = new ContractEmployee("Неіснуючий Працівник", "Тест", 10000, 1, Department.IT, 6);
+                company.delete(ghost);
+            } catch (EmployeeNotFoundException e) {
+                System.out.println("Перехоплено виняток EmployeeNotFoundException: " + e.getMessage());
+            }
             return;
         }
         if (indexChoice < 1 || indexChoice > employees.size()) {
@@ -214,11 +223,11 @@ public class Main {
             return;
         }
 
-        boolean isDeleted = company.delete(target);
-        if (isDeleted) {
+        try {
+            company.delete(target);
             System.out.println("Успіх: Працівника успішно видалено з компанії.");
-        } else {
-            System.out.println("Помилка: Не вдалося видалити працівника (об'єкт не знайдено у колекції).");
+        } catch (EmployeeNotFoundException e) {
+            System.out.println("Перехоплено виняток EmployeeNotFoundException: " + e.getMessage());
         }
     }
 
@@ -407,14 +416,16 @@ public class Main {
         int experience = readInt("Введіть стаж роботи (років): ");
         Department dept = chooseDepartment();
         int contractMonths = readInt("Введіть тривалість контракту (місяців): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
+        int quantity = readInt("Введіть кількість (штатних одиниць): ");
 
         try {
             ContractEmployee emp = new ContractEmployee(name, position, salary, experience, dept, contractMonths);
             company.addNewEmployee(emp, quantity);
             System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
+            System.out.println("Перехоплено виняток InvalidEmployeeDataException: " + e.getMessage());
+        } catch (DuplicateEmployeeException e) {
+            System.out.println("Перехоплено виняток DuplicateEmployeeException: " + e.getMessage());
         }
     }
 
@@ -426,14 +437,16 @@ public class Main {
         int experience = readInt("Введіть стаж роботи (років): ");
         Department dept = chooseDepartment();
         double bonus = readDouble("Введіть розмір річної премії (грн): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
+        int quantity = readInt("Введіть кількість (штатних одиниць): ");
 
         try {
             FullTimeEmployee emp = new FullTimeEmployee(name, position, salary, experience, dept, bonus);
             company.addNewEmployee(emp, quantity);
             System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
+            System.out.println("Перехоплено виняток InvalidEmployeeDataException: " + e.getMessage());
+        } catch (DuplicateEmployeeException e) {
+            System.out.println("Перехоплено виняток DuplicateEmployeeException: " + e.getMessage());
         }
     }
 
@@ -445,14 +458,16 @@ public class Main {
         int experience = readInt("Введіть стаж роботи (років): ");
         Department dept = chooseDepartment();
         String mentor = readString("Введіть ПІБ ментора (наставника): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
+        int quantity = readInt("Введіть кількість (штатних одиниць): ");
 
         try {
             InternEmployee emp = new InternEmployee(name, position, salary, experience, dept, mentor);
             company.addNewEmployee(emp, quantity);
             System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
+            System.out.println("Перехоплено виняток InvalidEmployeeDataException: " + e.getMessage());
+        } catch (DuplicateEmployeeException e) {
+            System.out.println("Перехоплено виняток DuplicateEmployeeException: " + e.getMessage());
         }
     }
 
@@ -464,14 +479,16 @@ public class Main {
         int experience = readInt("Введіть стаж роботи (років): ");
         Department dept = chooseDepartment();
         int stockOptions = readInt("Введіть кількість опціонів/акцій (шт.): ");
-        int quantity = readPositiveInt("Введіть кількість (штатних одиниць): ");
+        int quantity = readInt("Введіть кількість (штатних одиниць): ");
 
         try {
             ExecutiveEmployee emp = new ExecutiveEmployee(name, position, salary, experience, dept, stockOptions);
             company.addNewEmployee(emp, quantity);
             System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
-            System.out.println("Помилка: " + e.getMessage());
+            System.out.println("Перехоплено виняток InvalidEmployeeDataException: " + e.getMessage());
+        } catch (DuplicateEmployeeException e) {
+            System.out.println("Перехоплено виняток DuplicateEmployeeException: " + e.getMessage());
         }
     }
 
@@ -536,14 +553,6 @@ public class Main {
             } catch (NumberFormatException e) {
                 System.out.println("Помилка: Введіть ціле число.");
             }
-        }
-    }
-
-    private static int readPositiveInt(String prompt) {
-        while (true) {
-            int val = readInt(prompt);
-            if (val > 0) return val;
-            System.out.println("Помилка: Кількість має бути більшою за 0.");
         }
     }
 }

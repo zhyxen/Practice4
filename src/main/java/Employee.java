@@ -1,10 +1,12 @@
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Абстрактний базовий клас, що описує працівника підприємства.
- * Реалізує інтерфейс Comparable для однозначного сортування об'єктів.
+ * Реалізує інтерфейси Comparable та Identifiable (унікальний UUID).
  */
-public abstract class Employee implements Comparable<Employee> {
+public abstract class Employee implements Comparable<Employee>, Identifiable {
+    private UUID uuid;
     private String name;
     private String position;
     private double salary;
@@ -12,6 +14,7 @@ public abstract class Employee implements Comparable<Employee> {
     private Department department;
 
     public Employee(String name, String position, double salary, int experienceYears, Department department) {
+        this.uuid = UUID.randomUUID();
         setName(name);
         setPosition(position);
         setSalary(salary);
@@ -23,11 +26,17 @@ public abstract class Employee implements Comparable<Employee> {
         if (other == null) {
             throw new InvalidEmployeeDataException("Об'єкт для копіювання не може бути null.");
         }
+        this.uuid = UUID.randomUUID();
         this.name = other.name;
         this.position = other.position;
         this.salary = other.salary;
         this.experienceYears = other.experienceYears;
         this.department = other.department;
+    }
+
+    @Override
+    public UUID getUuid() {
+        return uuid;
     }
 
     public String getName() {
@@ -86,14 +95,12 @@ public abstract class Employee implements Comparable<Employee> {
     }
 
     /**
-     * Однозначне та стабільне порівняння працівників:
-     * 1) за ПІБ (без урахування регістру, далі з урахуванням);
-     * 2) за посадою;
-     * 3) за відділом;
-     * 4) за заробітною платою;
-     * 5) за стажем роботи;
-     * 6) за назвою конкретного підкласу.
+     * Скорочений формат представлення об'єкта (ключові атрибути + UUID).
      */
+    public String toShortString() {
+        return String.format("%s (%s) | UUID: %s", name, position, uuid);
+    }
+
     @Override
     public int compareTo(Employee other) {
         if (other == null) {
@@ -128,8 +135,8 @@ public abstract class Employee implements Comparable<Employee> {
 
     @Override
     public String toString() {
-        return String.format("Працівник: %s | Посада: %s | Відділ: %s | Зарплата: %.2f грн | Стаж: %d років",
-                name, position, department.getDisplayName(), salary, experienceYears);
+        return String.format("Працівник: %s | Посада: %s | Відділ: %s | Зарплата: %.2f грн | Стаж: %d років | UUID: %s",
+                name, position, department.getDisplayName(), salary, experienceYears, uuid);
     }
 
     @Override

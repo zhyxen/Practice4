@@ -2,6 +2,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Клас-контейнер Company (агрегація), що зберігає колекцію працівників та їх кількість.
@@ -44,19 +45,45 @@ public class Company {
     }
 
     /**
-     * Повертає новий відсортований список усіх працівників компанії
-     * за природним порядком (Comparable).
+     * Пошук працівника за об'єктом UUID.
+     *
+     * @param targetUuid унікальний ідентифікатор
+     * @return знайдений об'єкт Employee або null, якщо не знайдено
      */
+    public Employee findByUuid(UUID targetUuid) {
+        if (targetUuid == null) {
+            return null;
+        }
+        for (int i = 0; i < employees.size(); i++) {
+            Employee emp = employees.get(i);
+            if (targetUuid.equals(emp.getUuid())) {
+                return emp;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Пошук працівника за рядковим представленням UUID.
+     *
+     * @param uuidText рядок із UUID
+     * @return знайдений об'єкт Employee або null
+     * @throws IllegalArgumentException якщо формат UUID некоректний
+     */
+    public Employee findByUuid(String uuidText) {
+        if (uuidText == null || uuidText.trim().isEmpty()) {
+            throw new IllegalArgumentException("UUID не може бути порожнім.");
+        }
+        UUID parsedUuid = UUID.fromString(uuidText.trim());
+        return findByUuid(parsedUuid);
+    }
+
     public List<Employee> getSortedEmployees() {
         List<Employee> sortedList = new ArrayList<>(employees);
         Collections.sort(sortedList);
         return sortedList;
     }
 
-    /**
-     * Повертає новий відсортований список усіх працівників компанії
-     * за переданим об'єктом Comparator.
-     */
     public List<Employee> getSortedEmployees(Comparator<Employee> comparator) {
         List<Employee> sortedList = new ArrayList<>(employees);
         if (comparator != null) {
@@ -67,9 +94,6 @@ public class Company {
         return sortedList;
     }
 
-    /**
-     * Повертає кількість штатних одиниць для конкретного об'єкта працівника.
-     */
     public int getQuantityForEmployee(Employee target) {
         for (int i = 0; i < employees.size(); i++) {
             if (employees.get(i) == target || employees.get(i).equals(target)) {

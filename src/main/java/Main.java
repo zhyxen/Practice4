@@ -3,7 +3,7 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * Головний клас-драйвер для ЛР№15 (заміна анонімних класів Comparator на лямбда-вирази).
+ * Головний клас-драйвер для ЛР№16 (UUID, інтерфейс Identifiable та пошук за UUID).
  */
 public class Main {
     private static final String FILE_NAME = "input.txt";
@@ -16,8 +16,8 @@ public class Main {
 
         boolean running = true;
         while (running) {
-            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ЛАБОРАТОРНА №15: " + company.getName() + ") =====");
-            System.out.println("1. Пошук об’єкта в компанії");
+            System.out.println("\n===== ГОЛОВНЕ МЕНЮ (ЛАБОРАТОРНА №16: " + company.getName() + ") =====");
+            System.out.println("1. Пошук об’єкта в компанії (зокрема за UUID)");
             System.out.println("2. Додати працівника (з урахуванням кількості)");
             System.out.println("3. Вивести інформацію про компанію та всіх працівників");
             System.out.println("4. Вивести відсортовану інформацію про всіх працівників");
@@ -133,8 +133,9 @@ public class Main {
             System.out.println("1. Пошук за ПІБ (частковий або повний збіг)");
             System.out.println("2. Пошук за відділом");
             System.out.println("3. Пошук за мінімальною заробітною платою");
+            System.out.println("4. Пошук за UUID");
             System.out.println("0. Повернутися до головного меню");
-            System.out.print("Оберіть критерій пошуку (0-3): ");
+            System.out.print("Оберіть критерій пошуку (0-4): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -153,13 +154,32 @@ public class Main {
                     List<Employee> bySalary = company.searchByMinSalary(minSalary);
                     printSearchResults(bySalary);
                     break;
+                case "4":
+                    searchByUuidOption();
+                    break;
                 case "0":
                     inSearch = false;
                     System.out.println("Повернення до головного меню...");
                     break;
                 default:
-                    System.out.println("Помилка: Некоректний вибір критерію пошуку.");
+                    System.out.println("Помилка: Некоректний вибір критерію пошуку (0-4).");
             }
+        }
+    }
+
+    private static void searchByUuidOption() {
+        String uuidInput = readString("Введіть UUID працівника: ");
+        try {
+            Employee found = company.findByUuid(uuidInput);
+            System.out.println("\n--- РЕЗУЛЬТАТ ПОШУКУ ЗА UUID ---");
+            if (found != null) {
+                int qty = company.getQuantityForEmployee(found);
+                System.out.println("Знайдено: " + found + " | Кількість: " + qty + " шт.");
+            } else {
+                System.out.println("Об’єкт із UUID «" + uuidInput + "» не знайдено.");
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println("Помилка: Некоректний формат UUID («" + uuidInput + "»). Очікується формат xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx.");
         }
     }
 
@@ -220,7 +240,7 @@ public class Main {
         try {
             ContractEmployee emp = new ContractEmployee(name, position, salary, experience, dept, contractMonths);
             company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
+            System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
             System.out.println("Помилка: " + e.getMessage());
         }
@@ -239,7 +259,7 @@ public class Main {
         try {
             FullTimeEmployee emp = new FullTimeEmployee(name, position, salary, experience, dept, bonus);
             company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
+            System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
             System.out.println("Помилка: " + e.getMessage());
         }
@@ -258,7 +278,7 @@ public class Main {
         try {
             InternEmployee emp = new InternEmployee(name, position, salary, experience, dept, mentor);
             company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
+            System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
             System.out.println("Помилка: " + e.getMessage());
         }
@@ -277,7 +297,7 @@ public class Main {
         try {
             ExecutiveEmployee emp = new ExecutiveEmployee(name, position, salary, experience, dept, stockOptions);
             company.addNewEmployee(emp, quantity);
-            System.out.println("Дані успішно додано/оновлено у компанії!");
+            System.out.println("Дані успішно додано! Присвоєно UUID: " + emp.getUuid());
         } catch (InvalidEmployeeDataException e) {
             System.out.println("Помилка: " + e.getMessage());
         }
